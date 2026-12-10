@@ -45,9 +45,11 @@ def daily_ingestion():
         from italy_power_market_pipeline.ingest.client import make_client
         from italy_power_market_pipeline.ingest.run import run_day
         from italy_power_market_pipeline.ingest.storage import open_bucket
+        from datetime import timedelta
 
         context = get_current_context()
-        delivery_date = context["data_interval_start"].date()
+        anchor = context["data_interval_start"].in_timezone("Europe/Rome")
+        delivery_date = anchor.date() - timedelta(days=1)
         print(f"delivery date: {delivery_date}")
 
         client = make_client(os.environ["ENTSOE_API_KEY"])
