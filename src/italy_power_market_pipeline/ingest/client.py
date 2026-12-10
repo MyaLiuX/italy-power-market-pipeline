@@ -4,6 +4,7 @@
 import logging
 import re
 import time
+import pandas as pd
 from collections.abc import Callable
 from typing import TypeVar
 
@@ -17,7 +18,7 @@ T = TypeVar("T")
 
 MAX_ATTEMPTS = 4  # one call plus three retries
 BASE_DELAY_SECONDS = 2.0  # waits 2s, 4s, 8s between attempts
-REQUEST_TIMEOUT_SECONDS = 60  # without a timeout, a stalled request hangs forever
+REQUEST_TIMEOUT_SECONDS = 120  # without a timeout, a stalled request hangs forever
 
 
 class EntsoeRequestError(Exception):
@@ -59,6 +60,26 @@ def call_with_retry(request: Callable[[], T], label: str) -> T:
                 label, _describe(exc), attempt, MAX_ATTEMPTS - 1, delay,
             )
             time.sleep(delay)
+
+def utc_month_pieces(
+    start: pd.Timestamp, end: pd.Timestamp) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """Split a window so that no piece crosses a UTC calendar month boundary.
+
+    The boundary is in UTC whatever timezone the caller works in, because
+    entsoe-py converts to UTC before it splits.
+    """
+    start = start.tz_convert("UTC")
+    end = end.tz_convert("UTC")
+
+    pieces = []
+    piece_start = start
+    while True:
+        boundary = piece_start.normalize().replace(day=1) + pd.DateOffset(months=1)
+        if boundary >= end:
+            pieces.append((piece_start, end))
+            return pieces
+        pieces.append((piece_start, boundary))
+        piece_start = boundary
 
 
 def _is_transient(exc: requests.RequestException) -> bool:
