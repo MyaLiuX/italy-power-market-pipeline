@@ -39,5 +39,10 @@ airflow-webserver.pid
 standalone_admin_password.txt
 .astro/config.yaml.lock
 
+# --- Spark ---
+# Third-party jars (e.g. the GCS connector): binary, tens of MB,
+# downloaded rather than committed.
+spark/jars/*.jar
+
 # --- OS ---
 .DS_Store
