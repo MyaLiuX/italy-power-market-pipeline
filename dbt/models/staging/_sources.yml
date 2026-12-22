@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  # Named after the system the data comes from, not after the dataset.
+  - name: entsoe
+    description: "ENTSO-E Transparency Platform data for the Italian bidding zones, compacted by spark/curate.py into monthly parquet files in GCS."
+    # BigQuery dataset holding the external tables (see terraform/main.tf).
+    # The project is not set here: it defaults to the one in profiles.yml.
+    schema: raw
+    tables:
+      - name: day_ahead_prices
+        description: "Day-ahead price per zone and interval, in EUR/MWh."
+      - name: actual_load
+        description: "Actual total load per zone and interval, in MW."
+      - name: actual_generation
+        description: "Actual generation per zone, production type and interval, in MW. Stored long: one row per production type and measure."

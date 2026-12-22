@@ -8,3 +8,9 @@ profile: italy_power_market
 
 model-paths: ["models"]
 clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # First 15-minute interval of each dataset, in UTC. Earlier rows are
+  # hourly. Measured on the data: every zone switches at the same instant.
+  prices_15min_from_utc: "2025-09-30 22:00:00+00"
+  load_generation_15min_from_utc: "2024-12-31 00:00:00+00"
