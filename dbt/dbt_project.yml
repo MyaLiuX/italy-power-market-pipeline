@@ -1,0 +1,16 @@
+# dbt project for the Italian power market warehouse.
+# Reads the external tables in the BigQuery `raw` dataset (see terraform/)
+# and builds the staging and marts layers.
+
+name: italy_power_market
+version: "1.0.0"
+profile: italy_power_market
+
+model-paths: ["models"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # First 15-minute interval of each dataset, in UTC. Earlier rows are
+  # hourly. Measured on the data: every zone switches at the same instant.
+  prices_15min_from_utc: "2025-09-30 22:00:00+00"
+  load_generation_15min_from_utc: "2024-12-31 00:00:00+00"

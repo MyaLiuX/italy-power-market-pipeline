@@ -44,5 +44,10 @@ standalone_admin_password.txt
 # downloaded rather than committed.
 spark/jars/*.jar
 
+# --- dbt ---
+# Compiled SQL and installed packages: rebuilt on every run.
+dbt/target/
+dbt/dbt_packages/
+
 # --- OS ---
 .DS_Store

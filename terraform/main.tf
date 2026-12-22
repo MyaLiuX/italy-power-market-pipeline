@@ -19,7 +19,7 @@ resource "google_storage_bucket" "raw" {
     # Noncurrent versions are only useful for recovery, not analysis.
     # Delete them after 30 days so versioning doesn't grow without bound.
     condition {
-      num_newer_versions = 3
+      num_newer_versions         = 3
       days_since_noncurrent_time = 30
     }
     action {
@@ -54,4 +54,35 @@ resource "google_bigquery_dataset" "marts" {
   dataset_id  = "marts"
   location    = var.region
   description = "Star schema consumed by Power BI."
+}
+
+# External tables over the curated files. The data stays in GCS; BigQuery
+# reads the parquet files at query time, so a Spark re-run is visible here
+# without a separate load step, and nothing is ever loaded twice.
+
+resource "google_bigquery_table" "raw" {
+  # One table per curated dataset; the table is named after its folder.
+  for_each = toset(["day_ahead_prices", "actual_load", "actual_generation"])
+
+  dataset_id  = google_bigquery_dataset.raw.dataset_id
+  table_id    = each.key
+  description = "${each.key} per zone and interval, read from the curated parquet files in GCS."
+
+  # The table holds no data of its own, only a pointer to GCS, so removing
+  # it loses nothing. This lets `terraform destroy` remove it.
+  deletion_protection = false
+
+  external_data_configuration {
+    source_format = "PARQUET"
+    # Parquet files carry their own schema; BigQuery reads it from them.
+    autodetect  = true
+    source_uris = ["gs://${var.bucket_name}/curated/${each.key}/*"]
+
+    # The files sit in month=YYYY-MM folders. Reading the folder names as a
+    # column lets a query that filters on month skip the other folders.
+    hive_partitioning_options {
+      mode              = "AUTO"
+      source_uri_prefix = "gs://${var.bucket_name}/curated/${each.key}/"
+    }
+  }
 }
