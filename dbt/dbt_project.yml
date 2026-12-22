@@ -1,0 +1,10 @@
+# dbt project for the Italian power market warehouse.
+# Reads the external tables in the BigQuery `raw` dataset (see terraform/)
+# and builds the staging and marts layers.
+
+name: italy_power_market
+version: "1.0.0"
+profile: italy_power_market
+
+model-paths: ["models"]
+clean-targets: ["target", "dbt_packages"]

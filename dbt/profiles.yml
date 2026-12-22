@@ -1,0 +1,17 @@
+# Connection settings. Committed on purpose so the project runs anywhere,
+# including inside the Airflow container. No secret is stored here: the
+# project ID comes from the environment (.env), and authentication uses
+# Application Default Credentials, like Terraform and Spark.
+
+italy_power_market:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      # Default dataset for models that set no schema of their own.
+      dataset: staging
+      # Must match the datasets created by Terraform.
+      location: europe-west8
+      threads: 4
