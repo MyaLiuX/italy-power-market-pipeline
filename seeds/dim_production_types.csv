@@ -1,0 +1,17 @@
+production_type,category
+Biomass,renewable
+Energy storage,storage
+Fossil Coal-derived gas,fossil
+Fossil Gas,fossil
+Fossil Hard coal,fossil
+Fossil Oil,fossil
+Geothermal,renewable
+Hydro Pumped Storage,storage
+Hydro Run-of-river and pondage,renewable
+Hydro Water Reservoir,renewable
+Other,other
+Other renewable,duplicate
+Solar,renewable
+Waste,other
+Wind Offshore,renewable
+Wind Onshore,renewable
