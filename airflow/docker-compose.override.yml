@@ -8,7 +8,11 @@ services:
       - ../src:/usr/local/airflow/src:ro        # the package itself
       - ../seeds:/usr/local/airflow/seeds:ro    # dim_zones.csv
       - ../data:/usr/local/airflow/data         # writable: local parquet lands here
+      - ../spark:/usr/local/airflow/spark:ro    # curate.py and the GCS connector jar
+      - ../dbt:/usr/local/airflow/dbt           # writable: dbt writes target/, logs/, dbt_packages/
     environment:
       GOOGLE_APPLICATION_CREDENTIALS: /home/astro/.config/gcloud/application_default_credentials.json
       GOOGLE_CLOUD_PROJECT: project-b3a5c544-d466-453b-818
-      PYTHONPATH: /usr/local/airflow/src
+      # Replaces the image's PYTHONPATH, so its own entry (/usr/local/airflow,
+      # which makes `include` importable) has to be repeated here.
+      PYTHONPATH: /usr/local/airflow:/usr/local/airflow/src
