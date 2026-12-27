@@ -18,6 +18,9 @@ models:
       +materialized: view
     intermediate:
       +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
 
 seeds:
   italy_power_market:

@@ -7,7 +7,7 @@ with expanded as (
 
 production_types as (
     select production_type, category
-    from {{ ref('dim_production_types') }}
+    from {{ ref('production_type_categories') }}
 )
 
 -- Left join: a production type missing from the seed keeps its rows,
