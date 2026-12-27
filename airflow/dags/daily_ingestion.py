@@ -12,6 +12,8 @@ import pendulum
 
 from airflow.sdk import dag, get_current_context, task
 
+from include.assets import RAW_LANDING_ZONE
+
 # Paths inside the container, mounted by docker-compose.override.yml.
 SEED_PATH = Path("/usr/local/airflow/seeds/dim_zones.csv")
 OUT_DIR = Path("/usr/local/airflow/data/raw")
@@ -37,7 +39,7 @@ OUT_DIR = Path("/usr/local/airflow/data/raw")
 def daily_ingestion():
     """One task: extract a day, publish it only if every zone is complete."""
 
-    @task
+    @task(outlets=[RAW_LANDING_ZONE])
     def ingest() -> str:
         # Imported inside the task, not at module level: only the process that
         # executes tasks has the package mounted, and a wrong mount then fails

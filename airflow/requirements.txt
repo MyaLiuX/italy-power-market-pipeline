@@ -7,3 +7,8 @@ apache-airflow-providers-google
 entsoe-py>=0.8.1
 pandas>=3.1.0
 pyarrow>=26.0.1
+# Spark curate runs inside the scheduler (issue 13). python-dotenv is
+# imported by spark/curate.py; in the container the variables come from
+# airflow/.env instead, and load_dotenv() finds no file and does nothing.
+pyspark>=4.3.0
+python-dotenv>=1.2.4

@@ -15,6 +15,8 @@ import pendulum
 
 from airflow.sdk import dag, get_current_context, task
 
+from include.assets import RAW_LANDING_ZONE
+
 # Paths inside the container, mounted by docker-compose.override.yml.
 SEED_PATH = Path("/usr/local/airflow/seeds/dim_zones.csv")
 OUT_DIR = Path("/usr/local/airflow/data/raw")
@@ -38,7 +40,7 @@ REPORT_DIR = Path("/usr/local/airflow/data/reports")
 def monthly_backfill():
     """One task per month."""
 
-    @task
+    @task(outlets=[RAW_LANDING_ZONE])
     def backfill() -> str:
         from italy_power_market_pipeline.ingest.backfill import (
             REPORT_COLUMNS,
