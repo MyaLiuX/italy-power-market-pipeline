@@ -1,0 +1,163 @@
+version: 2
+
+models:
+  - name: dim_bidding_zone
+    description: Italian bidding zones, from seeds/dim_zones.csv.
+    columns:
+      - name: zone
+        description: Zone code used across the warehouse, e.g. IT_NORD.
+        data_tests: [unique, not_null]
+      - name: eic_code
+        description: ENTSO-E EIC code of the zone.
+      - name: zone_name
+        description: Human-readable zone name.
+      - name: zone_type
+        description: Zone type as defined by the market, e.g. geographical.
+      - name: valid_from
+        description: First day the zone is active (inclusive).
+      - name: valid_to
+        description: First day the zone is no longer active (exclusive). Null while active.
+
+  - name: dim_production_type
+    description: ENTSO-E production types with the category used for totals.
+    columns:
+      - name: production_type
+        description: Production type as delivered by ENTSO-E.
+        data_tests: [unique, not_null]
+      - name: category
+        description: renewable, fossil, storage or other.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [renewable, fossil, storage, other]
+      - name: is_renewable
+        description: True when category is renewable.
+
+  - name: fct_zone_market_15min
+    description: >
+      One row per zone and 15-minute interval. Hourly source values (prices
+      before 2025-10-01, load and generation before 2024-12-31) are repeated
+      for each quarter-hour; the *_resolution_minutes columns say which.
+      Values in MW and EUR/MWh are rates: energy in MWh is value x 0.25.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [zone, ts_utc]
+    columns:
+      - name: zone
+        description: Bidding zone.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_bidding_zone')
+                field: zone
+      - name: ts_utc
+        description: Start of the interval, UTC.
+        data_tests: [not_null]
+      - name: ts_local
+        description: Start of the interval, Europe/Rome.
+      - name: hour_local
+        description: Hour of day, Europe/Rome.
+      - name: delivery_date
+        description: Delivery day (Europe/Rome). Partition column.
+        data_tests: [not_null]
+      - name: price_eur_mwh
+        description: Day-ahead price. Italy has a price floor of 0 EUR/MWh.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1000
+              config:
+                severity: warn
+      - name: load_mw
+        description: Actual total load. Excludes power drawn by storage (see storage_consumption_mw).
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: generation_mw
+        description: Total output (Actual Aggregated) of all production types.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: renewable_mw
+        description: Output of renewable production types.
+      - name: fossil_mw
+        description: Output of fossil production types.
+      - name: consumption_mw
+        description: Power drawn from the grid by generation units (Actual Consumption), all types.
+      - name: storage_consumption_mw
+        description: Power drawn by storage for pumping and charging. Not included in load_mw.
+      - name: price_resolution_minutes
+        description: Source resolution of the price, 60 or 15.
+      - name: load_resolution_minutes
+        description: Source resolution of the load, 60 or 15.
+      - name: generation_resolution_minutes
+        description: Source resolution of the generation, 60 or 15.
+
+  - name: fct_generation_15min
+    description: >
+      One row per zone, 15-minute interval, production type and measure.
+      Types marked duplicate in the seed are excluded. Hourly source values
+      (before 2024-12-31) are repeated for each quarter-hour.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [zone, ts_utc, production_type, measure]
+    columns:
+      - name: zone
+        description: Bidding zone.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_bidding_zone')
+                field: zone
+      - name: ts_utc
+        description: Start of the interval, UTC.
+        data_tests: [not_null]
+      - name: ts_local
+        description: Start of the interval, Europe/Rome.
+      - name: hour_local
+        description: Hour of day, Europe/Rome.
+      - name: delivery_date
+        description: Delivery day (Europe/Rome). Partition column.
+        data_tests: [not_null]
+      - name: resolution_minutes
+        description: Source resolution, 60 or 15.
+      - name: production_type
+        description: Production type as delivered by ENTSO-E.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_production_type')
+                field: production_type
+      - name: category
+        description: Category from the seed. Null means a type missing from seeds/production_type_categories.csv.
+        data_tests: [not_null]
+      - name: is_renewable
+        description: True when category is renewable.
+      - name: measure
+        description: Actual Aggregated (output) or Actual Consumption (power drawn).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Actual Aggregated, Actual Consumption]
+      - name: value_mw
+        description: Power in MW. Always a magnitude; direction is given by measure.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
